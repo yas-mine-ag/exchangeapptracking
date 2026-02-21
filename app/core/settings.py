@@ -25,8 +25,6 @@ SECRET_KEY = 'django-insecure-ay)8$y-^fun(e+o_$@oeu^_$5wx050)!l#z-)1u_+x!k@3i$gc
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-AUTH_USER_MODEL = 'autho.User'
 
 # Application definition
 
@@ -112,7 +110,6 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT'),
     }
 }
-INSTALLED_APPS += ['maritime', 'ninja']
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
