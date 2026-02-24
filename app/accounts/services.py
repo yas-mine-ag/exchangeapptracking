@@ -132,6 +132,8 @@ class AuthService:
 
         return jwt.encode(payload, settings.SECRET_KEY, algorithm=AuthService.JWT_ALGORITHM)
 
+
+   
     @staticmethod
     def refreshAccessToken(refresh_token: str):
 
@@ -179,6 +181,15 @@ class AuthService:
         user.save()
 
         return user
+
+    @staticmethod
+    def changePassword(user: User, oldPassword: str, newPassword: str):
+    
+      if not user.check_password(oldPassword):
+        raise ValidationError("Old password is incorrect")
+      user.set_password(newPassword)
+      user.save()
+      return user    
 
     # ---------------- ADMIN ACTIONS ---------------- #
 
