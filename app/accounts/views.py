@@ -1,62 +1,168 @@
-from ninja import Router
+from __future__ import annotations
+
+import logging
+
 from django.core.exceptions import ValidationError
+from django.http import HttpRequest
+from ninja import Router
+
+from core.enums import UserRole
+from core.permissions import require_role
+
+from .auth import JWTAuth
+from .schemas import (
+    AccessTokenOut,
+    ChangePasswordIn,
+    ErrorOut,
+    LoginIn,
+    LogoutIn,
+    MessageOut,
+    PasswordResetConfirmIn,
+    PasswordResetRequestIn,
+    RefreshTokenIn,
+    RegisterIn,
+    TokenPairOut,
+    UserOut,
+    VerifyEmailIn,
+)
 from .services import AuthService
 
-router = Router()
+logger = logging.getLogger(__name__)
+
+# JWTAuth applied at router level — all routes protected by default
+# Public routes override with auth=None
+router = Router(tags=["Authentication"], auth=JWTAuth())
 
 
-@router.post("/register")
-def register(request, email: str, password: str, role: str):
+def _err(exc: ValidationError) -> str:
+    if hasattr(exc, "messages"):
+        return " ".join(exc.messages)
+    return str(exc)
+
+
+
+
+@router.post("/register", response={201: UserOut, 400: ErrorOut}, auth=None)
+def register(request: HttpRequest, payload: RegisterIn):
     try:
-        user = AuthService.registerUser(email, password, role)
-        return {"message": "User created. Verify email."}
-    except ValidationError as e:
-        return {"error": str(e)}
+        user = AuthService.register_user(payload.email, payload.password, payload.role)
+        return 201, user
+    except ValidationError as exc:
+        return 400, ErrorOut(detail=_err(exc))
 
 
-@router.post("/login")
-def login(request, email: str, password: str):
+@router.post("/login", response={200: TokenPairOut, 401: ErrorOut}, auth=None)
+def login(request: HttpRequest, payload: LoginIn):
     try:
-        result = AuthService.authenticate(email, password)
-        return {
-            "access": result["access"],
-            "refresh": result["refresh"],
-        }
-    except ValidationError as e:
-        return {"error": str(e)}
+        result = AuthService.authenticate(payload.email, payload.password)
+        return 200, TokenPairOut(access=result["access"], refresh=result["refresh"], user=result["user"])
+    except ValidationError as exc:
+        return 401, ErrorOut(detail=_err(exc))
 
 
-@router.post("/verify-email")
-def verify_email(request, token: str):
-    AuthService.verifyEmail(token)
-    return {"message": "Email verified"}
-
-
-@router.post("/refresh")
-def refresh_token(request, refresh_token: str):
-    access = AuthService.refreshAccessToken(refresh_token)
-    return {"access": access}
-
-@router.post("/change-password")
-def change_password(request, old_password: str, new_password: str):
-    """
-    Change the password of the currently authenticated user
-    """
-    user = request.user  # assumes you have authentication middleware setting request.user
+@router.post("/verify-email", response={200: MessageOut, 400: ErrorOut}, auth=None)
+def verify_email(request: HttpRequest, payload: VerifyEmailIn):
     try:
-        AuthService.changePassword(user, old_password, new_password)
-        return {"message": "Password changed successfully"}
-    except ValidationError as e:
-        return {"error": str(e)}    
+        AuthService.verify_email(payload.token)
+        return 200, MessageOut(message="Email verified successfully.")
+    except ValidationError as exc:
+        return 400, ErrorOut(detail=_err(exc))
 
-#NEED TO ADD TOKEN MANIP IN FRONT
-@router.post("/logout")
-def logout(request, refresh_token: str):
-    """
-    Logout the user by marking their refresh token as invalid in memory/session
-    """
+
+@router.post("/refresh", response={200: AccessTokenOut, 401: ErrorOut}, auth=None)
+def refresh_token(request: HttpRequest, payload: RefreshTokenIn):
     try:
-        AuthService.logout(refresh_token)
-        return {"message": "Successfully logged out"}
-    except ValidationError as e:
-        return {"error": str(e)}
+        access = AuthService.refresh_access_token(payload.refresh)
+        return 200, AccessTokenOut(access=access)
+    except ValidationError as exc:
+        return 401, ErrorOut(detail=_err(exc))
+
+
+@router.post("/password-reset/request", response={200: MessageOut}, auth=None)
+def password_reset_request(request: HttpRequest, payload: PasswordResetRequestIn):
+    AuthService.generate_password_reset_token(payload.email)
+    return 200, MessageOut(message="If this email is registered, a reset link has been sent.")
+
+
+@router.post("/password-reset/confirm", response={200: MessageOut, 400: ErrorOut}, auth=None)
+def password_reset_confirm(request: HttpRequest, payload: PasswordResetConfirmIn):
+    try:
+        AuthService.reset_password(payload.token, payload.new_password)
+        return 200, MessageOut(message="Password reset successfully.")
+    except ValidationError as exc:
+        return 400, ErrorOut(detail=_err(exc))
+
+
+# --- Authenticated (use router-level JWTAuth) ---
+
+@router.post("/logout", response={200: MessageOut, 400: ErrorOut})
+def logout(request: HttpRequest, payload: LogoutIn):
+    try:
+        AuthService.logout(payload.refresh)
+        return 200, MessageOut(message="Successfully logged out.")
+    except ValidationError as exc:
+        return 400, ErrorOut(detail=_err(exc))
+
+
+@router.post("/change-password", response={200: MessageOut, 400: ErrorOut})
+def change_password(request: HttpRequest, payload: ChangePasswordIn):
+    try:
+        AuthService.change_password(request.user, payload.old_password, payload.new_password)
+        return 200, MessageOut(message="Password changed successfully.")
+    except ValidationError as exc:
+        return 400, ErrorOut(detail=_err(exc))
+
+
+@router.get("/me", response={200: UserOut})
+def me(request: HttpRequest):
+    return 200, request.user
+
+
+# --- Admin only ---
+
+@router.post("/admin/lock/{user_id}", response={200: MessageOut, 404: ErrorOut})
+def admin_lock_user(request: HttpRequest, user_id: str):
+    from .models import User
+    if request.user.role != UserRole.ADMIN:
+        return 403, ErrorOut(detail="Admin only.")
+    try:
+        AuthService.lock_user(User.objects.get(pk=user_id))
+        return 200, MessageOut(message="User locked.")
+    except User.DoesNotExist:
+        return 404, ErrorOut(detail="User not found.")
+
+
+@router.post("/admin/unlock/{user_id}", response={200: MessageOut, 404: ErrorOut})
+def admin_unlock_user(request: HttpRequest, user_id: str):
+    from .models import User
+    if request.user.role != UserRole.ADMIN:
+        return 403, ErrorOut(detail="Admin only.")
+    try:
+        AuthService.unlock_user(User.objects.get(pk=user_id))
+        return 200, MessageOut(message="User unlocked.")
+    except User.DoesNotExist:
+        return 404, ErrorOut(detail="User not found.")
+
+
+@router.post("/admin/deactivate/{user_id}", response={200: MessageOut, 404: ErrorOut})
+def admin_deactivate_user(request: HttpRequest, user_id: str):
+    from .models import User
+    if request.user.role != UserRole.ADMIN:
+        return 403, ErrorOut(detail="Admin only.")
+    try:
+        AuthService.deactivate_user(User.objects.get(pk=user_id))
+        return 200, MessageOut(message="User deactivated.")
+    except User.DoesNotExist:
+        return 404, ErrorOut(detail="User not found.")
+
+
+@router.post("/admin/activate/{user_id}", response={200: MessageOut, 404: ErrorOut})
+def admin_activate_user(request: HttpRequest, user_id: str):
+    from .models import User
+    if request.user.role != UserRole.ADMIN:
+        return 403, ErrorOut(detail="Admin only.")
+    try:
+        AuthService.activate_user(User.objects.get(pk=user_id))
+        return 200, MessageOut(message="User activated.")
+    except User.DoesNotExist:
+        return 404, ErrorOut(detail="User not found.")

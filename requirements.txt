@@ -3,3 +3,4 @@ django-ninja
 psycopg2-binary
 python-dotenv
 PyJWT==2.8.0
+pydantic[email]
