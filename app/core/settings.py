@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'core',
     'accounts',
     'importateurs',
+    'port_agent',
     'transitaire',
 ]
 
