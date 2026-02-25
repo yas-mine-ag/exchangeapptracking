@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     'django.contrib.postgres',
     'core',
     'accounts',
+    'importateurs',
+    'transitaire',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
