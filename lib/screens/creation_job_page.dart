@@ -9,14 +9,21 @@ class CreationJobPage extends StatefulWidget {
   State<CreationJobPage> createState() => _CreationJobPageState();
 }
 
+// ── Each container block holds its own 4 fields ──────────────────────────────
+class _ContainerBlock {
+  String? type;
+  final numberCtrl = TextEditingController();
+  String? wilaya;
+  String? commune;
+
+  void dispose() => numberCtrl.dispose();
+}
+
 class _CreationJobPageState extends State<CreationJobPage> {
   int _step = 1;
 
-  // Step 1 fields
-  String? _containerType;
-  final _containerNumberCtrl = TextEditingController();
-  String? _wilaya;
-  String? _commune;
+  // Step 1 — list of full container blocks
+  final List<_ContainerBlock> _blocks = [_ContainerBlock()];
 
   // Step 2 fields
   String? _importerName;
@@ -27,10 +34,10 @@ class _CreationJobPageState extends State<CreationJobPage> {
   bool _submitted = false;
 
   final _containerTypes = ['20 Dry', '40 Dry', '40 HC', '20 Reefer', '40 Reefer', 'Open Top'];
-  final _wilayas = ['Alger', 'Oran', 'Constantine', 'Annaba', 'Béjaïa', 'Blida', 'Tizi Ouzou'];
-  final _communes = ['Kouba', 'Dar El Beida', 'Bab Ezzouar', 'Hussein Dey', 'El Harrach'];
-  final _ports = ["Port d'Alger", "Port d'Oran", "Port d'Annaba", "Port de Béjaïa"];
-  final _terminals = ['DPW', 'Terminal 5', 'Terminal 6', 'BMT'];
+  final _wilayas        = ['Alger', 'Oran', 'Constantine', 'Annaba', 'Béjaïa', 'Blida', 'Tizi Ouzou'];
+  final _communes       = ['Kouba', 'Dar El Beida', 'Bab Ezzouar', 'Hussein Dey', 'El Harrach'];
+  final _ports          = ["Port d'Alger", "Port d'Oran", "Port d'Annaba", "Port de Béjaïa"];
+  final _terminals      = ['DPW', 'Terminal 5', 'Terminal 6', 'BMT'];
   final List<String> _importers = [
     'Touati Mohamed',
     'Saidi Ahmed',
@@ -40,11 +47,12 @@ class _CreationJobPageState extends State<CreationJobPage> {
 
   @override
   void dispose() {
-    _containerNumberCtrl.dispose();
+    for (final b in _blocks) b.dispose();
     _dateCtrl.dispose();
     super.dispose();
   }
 
+  // ── Build ──────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     if (_submitted) return _buildSuccessScreen(context);
@@ -52,48 +60,12 @@ class _CreationJobPageState extends State<CreationJobPage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // ── Port background image ──
           Image.asset('assets/port.jpg', fit: BoxFit.cover),
-
-          // ── Dark overlay ──
           Container(color: Colors.black.withOpacity(0.45)),
-
-          // ── Content ──
           SafeArea(
             child: Column(
               children: [
-                // ── AppBar ──
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: AppColors.white),
-                        onPressed: () {
-                          if (_step == 2) {
-                            setState(() => _step = 1);
-                          } else {
-                            Navigator.pop(context);
-                          }
-                        },
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'Create Job',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-
-                // ── Floating white card (not full height) ──
+                _buildAppBar(),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -110,51 +82,7 @@ class _CreationJobPageState extends State<CreationJobPage> {
                     ),
                   ),
                 ),
-
-                // ── Button OUTSIDE the card at the bottom ──
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (_step == 1) {
-                          setState(() => _step = 2);
-                        } else {
-                          setState(() => _submitted = true);
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.orange,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: _step == 1
-                          ? const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Next',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.white)),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward,
-                              color: AppColors.white, size: 18),
-                        ],
-                      )
-                          : const Text(
-                        'Create',
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.white),
-                      ),
-                    ),
-                  ),
-                ),
+                _buildBottomButton(),
               ],
             ),
           ),
@@ -163,56 +91,219 @@ class _CreationJobPageState extends State<CreationJobPage> {
     );
   }
 
-  // ══ STEP 1 ══
+  // ── AppBar ─────────────────────────────────────────────────────────────
+  Widget _buildAppBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back, color: AppColors.white),
+            onPressed: () {
+              if (_step == 2) {
+                setState(() => _step = 1);
+              } else {
+                Navigator.pop(context);
+              }
+            },
+          ),
+          const Expanded(
+            child: Text(
+              'Create Job',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
+    );
+  }
+
+  // ── Bottom button ──────────────────────────────────────────────────────
+  Widget _buildBottomButton() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: ElevatedButton(
+          onPressed: () {
+            if (_step == 1) {
+              setState(() => _step = 2);
+            } else {
+              setState(() => _submitted = true);
+            }
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.orange,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12)),
+          ),
+          child: _step == 1
+              ? const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Next',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.white)),
+              SizedBox(width: 8),
+              Icon(Icons.arrow_forward,
+                  color: AppColors.white, size: 18),
+            ],
+          )
+              : const Text(
+            'Create',
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.white),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ══ STEP 1 ════════════════════════════════════════════════════════════
   Widget _buildStep1() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _fieldLabel('Containers type *'),
-        const SizedBox(height: 8),
-        _dropdown(
-          hint: 'Select type',
-          value: _containerType,
-          items: _containerTypes,
-          onChanged: (v) => setState(() => _containerType = v),
-        ),
-        const SizedBox(height: 16),
 
-        _fieldLabel('Containers Number *'),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: _containerNumberCtrl,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(hintText: '0'),
-        ),
-        const SizedBox(height: 16),
+        // ── One full block per container ────────────────────────────────
+        ...List.generate(_blocks.length, (i) => _buildContainerBlock(i)),
 
-        _fieldLabel('Wilaya *'),
         const SizedBox(height: 8),
-        _dropdown(
-          hint: 'Algiers',
-          value: _wilaya,
-          items: _wilayas,
-          onChanged: (v) => setState(() => _wilaya = v),
-        ),
-        const SizedBox(height: 16),
 
-        _fieldLabel('Communes *'),
-        const SizedBox(height: 8),
-        _dropdown(
-          hint: 'Kouba',
-          value: _commune,
-          items: _communes,
-          onChanged: (v) => setState(() => _commune = v),
+        // ── "+" Add another full container block ────────────────────────
+        Center(
+          child: GestureDetector(
+            onTap: () => setState(() => _blocks.add(_ContainerBlock())),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: AppColors.orange,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.orange.withOpacity(0.4),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(Icons.add, color: Colors.white, size: 26),
+            ),
+          ),
         ),
         const SizedBox(height: 8),
       ],
     );
   }
 
-  // ══ STEP 2 ══
+  // ── Single container block: type + number + wilaya + commune ───────────
+  Widget _buildContainerBlock(int i) {
+    final block = _blocks[i];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        // ── Block header ───────────────────────────────────────────────
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _blocks.length > 1 ? 'Container #${i + 1}' : 'Container',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.navy,
+              ),
+            ),
+            if (_blocks.length > 1)
+              GestureDetector(
+                onTap: () => setState(() {
+                  _blocks[i].dispose();
+                  _blocks.removeAt(i);
+                }),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(Icons.delete_outline,
+                      color: Colors.redAccent, size: 18),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        // ── Container type ─────────────────────────────────────────────
+        _fieldLabel('Containers type *'),
+        const SizedBox(height: 6),
+        _dropdown(
+          hint: 'Select type',
+          value: block.type,
+          items: _containerTypes,
+          onChanged: (v) => setState(() => block.type = v),
+        ),
+        const SizedBox(height: 12),
+
+        // ── Container number ───────────────────────────────────────────
+        _fieldLabel('Containers Number *'),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: block.numberCtrl,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: const InputDecoration(hintText: '0'),
+        ),
+        const SizedBox(height: 12),
+
+        // ── Wilaya ─────────────────────────────────────────────────────
+        _fieldLabel('Wilaya *'),
+        const SizedBox(height: 6),
+        _dropdown(
+          hint: 'Select wilaya',
+          value: block.wilaya,
+          items: _wilayas,
+          onChanged: (v) => setState(() => block.wilaya = v),
+        ),
+        const SizedBox(height: 12),
+
+        // ── Commune ────────────────────────────────────────────────────
+        _fieldLabel('Communes *'),
+        const SizedBox(height: 6),
+        _dropdown(
+          hint: 'Select commune',
+          value: block.commune,
+          items: _communes,
+          onChanged: (v) => setState(() => block.commune = v),
+        ),
+
+        // ── Divider between blocks ─────────────────────────────────────
+        if (i < _blocks.length - 1)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Divider(color: AppColors.inputBorder, thickness: 1.5),
+          )
+        else
+          const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  // ══ STEP 2 ════════════════════════════════════════════════════════════
   Widget _buildStep2() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,7 +318,6 @@ class _CreationJobPageState extends State<CreationJobPage> {
           onChanged: (v) => setState(() => _importerName = v),
         ),
 
-        // Add new importer link
         TextButton.icon(
           onPressed: () => _showAddImporterDialog(context),
           icon: const Icon(Icons.add, color: AppColors.orange, size: 16),
@@ -238,18 +328,6 @@ class _CreationJobPageState extends State<CreationJobPage> {
           style: TextButton.styleFrom(padding: EdgeInsets.zero),
         ),
 
-        // Show importers list below like in screenshot
-        ...(_importers.map((name) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Text(
-            name,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.darkText,
-            ),
-          ),
-        ))),
-
         const SizedBox(height: 16),
 
         _fieldLabel('Date *'),
@@ -259,7 +337,8 @@ class _CreationJobPageState extends State<CreationJobPage> {
           readOnly: true,
           decoration: const InputDecoration(
             hintText: 'Select date',
-            suffixIcon: Icon(Icons.calendar_today_outlined, color: AppColors.orange),
+            suffixIcon: Icon(Icons.calendar_today_outlined,
+                color: AppColors.orange),
           ),
           onTap: () async {
             final picked = await showDatePicker(
@@ -269,7 +348,8 @@ class _CreationJobPageState extends State<CreationJobPage> {
               lastDate: DateTime.now().add(const Duration(days: 365)),
               builder: (ctx, child) => Theme(
                 data: ThemeData.light().copyWith(
-                  colorScheme: const ColorScheme.light(primary: AppColors.orange),
+                  colorScheme: const ColorScheme.light(
+                      primary: AppColors.orange),
                 ),
                 child: child!,
               ),
@@ -307,39 +387,46 @@ class _CreationJobPageState extends State<CreationJobPage> {
     );
   }
 
+  // ── Add importer dialog ────────────────────────────────────────────────
   void _showAddImporterDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
+    final nameCtrl  = TextEditingController();
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16)),
         title: const Text('Add new importer',
-            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
+            style: TextStyle(
+                fontWeight: FontWeight.w800, color: AppColors.navy)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(hintText: 'Full name')),
+                decoration:
+                const InputDecoration(hintText: 'Full name')),
             const SizedBox(height: 12),
             TextFormField(
                 controller: phoneCtrl,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(hintText: 'Phone number')),
+                decoration:
+                const InputDecoration(hintText: 'Phone number')),
             const SizedBox(height: 12),
             TextFormField(
                 controller: emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(hintText: 'Email address')),
+                decoration:
+                const InputDecoration(hintText: 'Email address')),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.greyText)),
+            child: const Text('Cancel',
+                style: TextStyle(color: AppColors.greyText)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -355,14 +442,15 @@ class _CreationJobPageState extends State<CreationJobPage> {
               backgroundColor: AppColors.orange,
               minimumSize: const Size(80, 40),
             ),
-            child: const Text('Add', style: TextStyle(color: AppColors.white)),
+            child: const Text('Add',
+                style: TextStyle(color: AppColors.white)),
           ),
         ],
       ),
     );
   }
 
-  // ══ SUCCESS ══
+  // ══ SUCCESS ════════════════════════════════════════════════════════════
   Widget _buildSuccessScreen(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.grey,
@@ -379,34 +467,42 @@ class _CreationJobPageState extends State<CreationJobPage> {
                   color: AppColors.success.withOpacity(0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check_circle, color: AppColors.success, size: 60),
+                child: const Icon(Icons.check_circle,
+                    color: AppColors.success, size: 60),
               ),
               const SizedBox(height: 24),
               const Text('Job Created!',
                   style: TextStyle(
-                      fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.navy),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy),
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),
               const Text(
                 'Your job has been created successfully.\nA driver will be assigned shortly.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.greyText, fontSize: 15, height: 1.5),
+                style: TextStyle(
+                    color: AppColors.greyText,
+                    fontSize: 15,
+                    height: 1.5),
               ),
               const SizedBox(height: 40),
               ElevatedButton(
-                onPressed: () => Navigator.pushReplacementNamed(context, '/home'),
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, '/home'),
                 child: const Text('Back to Home',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(height: 14),
               TextButton(
                 onPressed: () => setState(() {
                   _submitted = false;
                   _step = 1;
-                  _containerType = null;
-                  _containerNumberCtrl.clear();
-                  _wilaya = null;
-                  _commune = null;
+                  for (final b in _blocks) b.dispose();
+                  _blocks
+                    ..clear()
+                    ..add(_ContainerBlock());
                   _importerName = null;
                   _dateCtrl.clear();
                   _port = null;
@@ -422,6 +518,7 @@ class _CreationJobPageState extends State<CreationJobPage> {
     );
   }
 
+  // ── Helpers ────────────────────────────────────────────────────────────
   Widget _dropdown({
     required String hint,
     required String? value,
@@ -430,22 +527,28 @@ class _CreationJobPageState extends State<CreationJobPage> {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      hint: Text(hint, style: const TextStyle(color: AppColors.greyText, fontSize: 14)),
+      hint: Text(hint,
+          style: const TextStyle(
+              color: AppColors.greyText, fontSize: 14)),
       decoration: InputDecoration(
         filled: true,
         fillColor: AppColors.white,
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.inputBorder)),
+            borderSide:
+            const BorderSide(color: AppColors.inputBorder)),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.inputBorder)),
+            borderSide:
+            const BorderSide(color: AppColors.inputBorder)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: AppColors.orange, width: 1.5)),
+            borderSide: const BorderSide(
+                color: AppColors.orange, width: 1.5)),
       ),
       items: items
-          .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+          .map((item) =>
+          DropdownMenuItem(value: item, child: Text(item)))
           .toList(),
       onChanged: onChanged,
     );
@@ -454,6 +557,8 @@ class _CreationJobPageState extends State<CreationJobPage> {
   Widget _fieldLabel(String text) => Text(
     text,
     style: const TextStyle(
-        fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.darkText),
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.darkText),
   );
 }

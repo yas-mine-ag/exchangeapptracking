@@ -31,17 +31,18 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// ── Placeholder ──
+// ── Placeholder ──────────────────────────────────────────────────────────────
 class _PlaceholderTab extends StatelessWidget {
   final int index;
   const _PlaceholderTab({required this.index});
   @override
   Widget build(BuildContext context) {
-    return const Center(child: CircularProgressIndicator(color: AppColors.orange));
+    return const Center(
+        child: CircularProgressIndicator(color: AppColors.orange));
   }
 }
 
-// ── Bottom Nav ──
+// ── Bottom Nav ───────────────────────────────────────────────────────────────
 class _BottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -64,9 +65,13 @@ class _BottomNav extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
+          // ── Home ──
           _navItem(context, Icons.home, 'Home', 0),
+
+          // ── Location ──
           _navItem(context, Icons.location_on_outlined, '', 1),
-          // Center + button
+
+          // ── Center + FAB ──
           GestureDetector(
             onTap: () => Navigator.pushNamed(context, '/createjob'),
             child: Container(
@@ -79,7 +84,25 @@ class _BottomNav extends StatelessWidget {
               child: const Icon(Icons.add, color: AppColors.white, size: 28),
             ),
           ),
-          _navItem(context, Icons.local_shipping_outlined, '', 3),
+
+          // ── Truck → Active Jobs ──
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(context, '/active-jobs'),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.local_shipping_outlined,
+                  size: 26,
+                  color: currentIndex == 3
+                      ? AppColors.orange
+                      : AppColors.greyText,
+                ),
+              ],
+            ),
+          ),
+
+          // ── Profile ──
           _navItem(context, Icons.person_outline, '', 4),
         ],
       ),
@@ -93,7 +116,9 @@ class _BottomNav extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 26, color: isActive ? AppColors.orange : AppColors.greyText),
+          Icon(icon,
+              size: 26,
+              color: isActive ? AppColors.orange : AppColors.greyText),
           if (label.isNotEmpty)
             Text(
               label,
@@ -109,7 +134,7 @@ class _BottomNav extends StatelessWidget {
   }
 }
 
-// ── Accueil Tab ──
+// ── Accueil Tab ──────────────────────────────────────────────────────────────
 class _AccueilTab extends StatelessWidget {
   final User user;
   const _AccueilTab({required this.user});
@@ -122,7 +147,7 @@ class _AccueilTab extends StatelessWidget {
       backgroundColor: AppColors.white,
       body: Column(
         children: [
-          // ── TOP SECTION with port image ──
+          // ── TOP SECTION with port image ──────────────────────────────
           SizedBox(
             height: topHeight,
             child: Stack(
@@ -138,7 +163,8 @@ class _AccueilTab extends StatelessWidget {
                     children: [
                       // ── AppBar ──
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -153,11 +179,14 @@ class _AccueilTab extends StatelessWidget {
                             Row(
                               children: [
                                 IconButton(
-                                  icon: const Icon(Icons.notifications_outlined, color: AppColors.white),
+                                  icon: const Icon(
+                                      Icons.notifications_outlined,
+                                      color: AppColors.white),
                                   onPressed: () {},
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.settings_outlined, color: AppColors.white),
+                                  icon: const Icon(Icons.settings_outlined,
+                                      color: AppColors.white),
                                   onPressed: () {},
                                 ),
                               ],
@@ -171,13 +200,13 @@ class _AccueilTab extends StatelessWidget {
                       CircleAvatar(
                         radius: 36,
                         backgroundColor: Colors.white.withOpacity(0.2),
-                        child: const Icon(Icons.person, color: AppColors.white, size: 40),
+                        child: const Icon(Icons.person,
+                            color: AppColors.white, size: 40),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Welcome back',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
-                      ),
+                      const Text('Welcome back',
+                          style:
+                          TextStyle(color: Colors.white70, fontSize: 13)),
                       Text(
                         user.name,
                         style: const TextStyle(
@@ -191,7 +220,8 @@ class _AccueilTab extends StatelessWidget {
 
                       // ── Your importers label + Full list button ──
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding:
+                        const EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -205,26 +235,27 @@ class _AccueilTab extends StatelessWidget {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => Navigator.pushNamed(context, '/importers'),
+                              onTap: () => Navigator.pushNamed(
+                                  context, '/importers'),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.2),
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.white38),
+                                  border:
+                                  Border.all(color: Colors.white38),
                                 ),
                                 child: const Row(
                                   children: [
-                                    Text(
-                                      'Full list',
-                                      style: TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                                    Text('Full list',
+                                        style: TextStyle(
+                                            color: AppColors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600)),
                                     SizedBox(width: 4),
-                                    Icon(Icons.arrow_forward, color: AppColors.white, size: 12),
+                                    Icon(Icons.arrow_forward,
+                                        color: AppColors.white, size: 12),
                                   ],
                                 ),
                               ),
@@ -234,14 +265,16 @@ class _AccueilTab extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
 
-                      // ── Importer cards (horizontal scroll) ──
+                      // ── Importer cards ──
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding:
+                        const EdgeInsets.symmetric(horizontal: 16),
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              _importerCard('Touati mohamed', '0550694097'),
+                              _importerCard(
+                                  'Touati mohamed', '0550694097'),
                               const SizedBox(width: 10),
                               _importerCard('Saidi ahmed', '0658941520'),
                             ],
@@ -255,7 +288,7 @@ class _AccueilTab extends StatelessWidget {
             ),
           ),
 
-          // ── BOTTOM WHITE SECTION ──
+          // ── BOTTOM WHITE SECTION ─────────────────────────────────────
           Expanded(
             child: Container(
               color: AppColors.white,
@@ -264,6 +297,70 @@ class _AccueilTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // ── "My Jobs" quick access row ──────────────────────
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => Navigator.pushNamed(
+                                context, '/active-jobs'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 14),
+                              decoration: BoxDecoration(
+                                color: AppColors.orange,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.local_shipping_outlined,
+                                      color: AppColors.white, size: 18),
+                                  SizedBox(width: 8),
+                                  Text('Active Jobs',
+                                      style: TextStyle(
+                                          color: AppColors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => Navigator.pushNamed(
+                                context, '/jobs-history'),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 14),
+                              decoration: BoxDecoration(
+                                color: AppColors.navy,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.history,
+                                      color: AppColors.white, size: 18),
+                                  SizedBox(width: 8),
+                                  Text('Jobs History',
+                                      style: TextStyle(
+                                          color: AppColors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // ── Rebook a ride ───────────────────────────────────
                     const Text(
                       'Rebook a ride',
                       style: TextStyle(
@@ -294,7 +391,6 @@ class _AccueilTab extends StatelessWidget {
     );
   }
 
-  // ── Importer card: semi-transparent pill with person icon + name + phone ──
   static Widget _importerCard(String name, String phone) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -308,28 +404,26 @@ class _AccueilTab extends StatelessWidget {
           CircleAvatar(
             radius: 16,
             backgroundColor: Colors.white.withOpacity(0.25),
-            child: const Icon(Icons.person, color: AppColors.white, size: 18),
+            child: const Icon(Icons.person,
+                color: AppColors.white, size: 18),
           ),
           const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                name,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
-              ),
+              Text(name,
+                  style: const TextStyle(
+                      color: AppColors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12)),
               Row(
                 children: [
-                  const Icon(Icons.phone, color: Colors.white70, size: 11),
+                  const Icon(Icons.phone,
+                      color: Colors.white70, size: 11),
                   const SizedBox(width: 3),
-                  Text(
-                    phone,
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
+                  Text(phone,
+                      style: const TextStyle(
+                          color: Colors.white70, fontSize: 11)),
                 ],
               ),
             ],
@@ -345,7 +439,8 @@ class _AccueilTab extends StatelessWidget {
     required String date,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding:
+      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.grey,
         borderRadius: BorderRadius.circular(12),
@@ -355,11 +450,14 @@ class _AccueilTab extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.radio_button_unchecked, size: 14, color: AppColors.orange),
+              const Icon(Icons.radio_button_unchecked,
+                  size: 14, color: AppColors.orange),
               const SizedBox(width: 8),
               Text(from,
                   style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.navy)),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: AppColors.navy)),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.all(6),
@@ -367,26 +465,37 @@ class _AccueilTab extends StatelessWidget {
                   color: AppColors.white,
                   shape: BoxShape.circle,
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4)
+                    BoxShadow(
+                        color: Colors.black.withOpacity(0.06),
+                        blurRadius: 4)
                   ],
                 ),
-                child: const Icon(Icons.refresh, size: 14, color: AppColors.orange),
+                child: const Icon(Icons.refresh,
+                    size: 14, color: AppColors.orange),
               ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(left: 6),
-            child: Container(width: 2, height: 16, color: AppColors.greyText.withOpacity(0.3)),
+            child: Container(
+                width: 2,
+                height: 16,
+                color: AppColors.greyText.withOpacity(0.3)),
           ),
           Row(
             children: [
-              const Icon(Icons.radio_button_unchecked, size: 14, color: AppColors.greyText),
+              const Icon(Icons.radio_button_unchecked,
+                  size: 14, color: AppColors.greyText),
               const SizedBox(width: 8),
-              Text(to, style: const TextStyle(fontSize: 13, color: AppColors.greyText)),
+              Text(to,
+                  style: const TextStyle(
+                      fontSize: 13, color: AppColors.greyText)),
             ],
           ),
           const SizedBox(height: 6),
-          Text(date, style: const TextStyle(fontSize: 11, color: AppColors.greyText)),
+          Text(date,
+              style: const TextStyle(
+                  fontSize: 11, color: AppColors.greyText)),
         ],
       ),
     );

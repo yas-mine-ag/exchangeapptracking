@@ -10,6 +10,8 @@ import 'screens/creation_job_page.dart';
 import 'screens/importers_list_page.dart';
 import 'screens/add_importers_page.dart';
 import 'models/user.dart';
+import 'screens/active_job_page.dart';
+import 'screens/jobs_history_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,6 +85,8 @@ class LogiTransApp extends StatelessWidget {
         '/createjob':    (_) => const CreationJobPage(),
         '/importers':    (_) => const ImportersListPage(),
         '/add-importer': (_) => const AddImporterPage(),
+        '/active-jobs':  (_) => const ActiveJobPage(),
+        '/jobs-history': (_) => const JobsHistoryPage(),
       },
     );
   }
