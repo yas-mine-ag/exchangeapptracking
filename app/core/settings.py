@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     'importateurs',
     'port_agent',
     'transitaire',
+    'driver',
+    'fleet',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
