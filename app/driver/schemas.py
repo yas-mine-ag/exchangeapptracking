@@ -26,5 +26,5 @@ class DriverOutSchema(Schema):
     licenseNumber: str
     phone: str
     status: str
-    createdAt: datetime
-    updatedAt: datetime
+    created_at: datetime
+    updated_at: datetime

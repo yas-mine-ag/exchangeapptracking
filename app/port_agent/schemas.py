@@ -26,8 +26,8 @@ class PortAgentOutSchema(Schema):
     terminalId: str
     contactPhone: str
     status: str
-    createdAt: datetime
-    updatedAt: datetime
+    created_at: datetime
+    updated_at: datetime
 
 
 class GateSummarySchema(Schema):

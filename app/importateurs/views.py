@@ -16,7 +16,7 @@ from .schemas import (
 )
 from .services import ImportateurService
 
-mportateur_router = Router(tags=["Importateurs"])
+importateur_router = Router(tags=["Importateurs"])
 
 
 @importateur_router.post(
@@ -57,7 +57,7 @@ def update_importateur(request, importateur_id: uuid.UUID, payload: ImportateurU
     importateur = get_object_or_404(Importateur, pk=importateur_id)
 
     
-    if not request.user.is_staff:
+    if request.user.role != UserRole.ADMIN:
         has_link = importateur.importateur_links.filter(
             transitaireId=request.user.transitaire_profile.pk,
             isActive=True,

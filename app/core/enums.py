@@ -39,3 +39,4 @@ class TruckStatus(models.TextChoices):
 class EntityStatus(models.TextChoices):
     ACTIVE = 'ACTIVE', _('Actif')
     SUSPENDED = 'SUSPENDED', _('Suspendu')
+    PENDING = 'PENDING', _('en attente')

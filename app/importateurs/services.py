@@ -1,7 +1,7 @@
 from typing import Optional
 
 from core.enums import EntityStatus
-from core.exceptions import ResourceNotOwned
+
 
 from .models import Importateur
 
