@@ -23,6 +23,9 @@ class Transitaire(BaseModel):
         help_text="Numéro d'enregistrement / RC"
     )
 
+    contactPhone = models.CharField(max_length=30)
+    address = models.TextField()
+
     is_verified = models.BooleanField(default=False)
     verified_at = models.DateTimeField(null=True, blank=True)  
     verified_by = models.ForeignKey('accounts.User', on_delete=models.SET_NULL, null=True, related_name='verified_transitaires')  
@@ -30,11 +33,7 @@ class Transitaire(BaseModel):
     address = models.TextField(help_text="Adresse de l'entreprise")
     
     
-    STATUS_CHOICES = [
-        ('ACTIVE', 'Actif'),
-        ('SUSPENDED', 'Suspendu'),
-    ]
-    
+   
     status = models.CharField(
         max_length=20,
         choices=EntityStatus.choices,
