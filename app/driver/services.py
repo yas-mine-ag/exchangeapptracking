@@ -1,7 +1,7 @@
 from typing import Optional
 
 from core.enums import DriverStatus
-from core.exceptions import ResourceNotOwned
+from core.permissions import ResourceNotOwned
 
 from .models import Driver
 
