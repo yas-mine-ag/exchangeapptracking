@@ -30,8 +30,8 @@ class TruckOutSchema(Schema):
     containerTypeSupported: str
     capacity: float
     status: str
-    createdAt: datetime
-    updatedAt: datetime
+    created_at: datetime
+    updated_at: datetime
 
 
 class TruckWithDriversOutSchema(TruckOutSchema):

@@ -7,7 +7,7 @@ from django.http import HttpRequest
 
 from core.enums import UserRole
 
-from core.permissions import PermissionDenied, ResourceNotOwned, PartnerLinkRequired
+
 
 __all__ = ["PermissionDenied", "ResourceNotOwned", "PartnerLinkRequired"]
 # ---------------------------------------------------------------------------
