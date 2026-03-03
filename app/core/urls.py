@@ -22,6 +22,8 @@ api.add_router("/port-agents/", port_agent_router, auth=JWTAuth())
 api.add_router("/drivers/", driver_router, auth=JWTAuth())
 api.add_router("/fleet/", fleet_router, auth=JWTAuth())
 
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/", api.urls),

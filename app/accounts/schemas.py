@@ -7,6 +7,7 @@ from core.enums import UserRole
 # --- Inbound ---
 
 class RegisterIn(Schema):
+    username : str
     email: EmailStr
     password: str
     role: UserRole
@@ -20,7 +21,7 @@ class RegisterIn(Schema):
 
 
 class LoginIn(Schema):
-    email: EmailStr
+    login: str
     password: str
 
 
@@ -74,6 +75,7 @@ class PasswordResetConfirmIn(Schema):
 
 class UserOut(Schema):
     id: UUID
+    username: str 
     email: EmailStr
     role: UserRole
     is_active: bool

@@ -38,7 +38,6 @@ class User(AbstractUser, BaseModel):
     """
 
     # Disable username — email is our identifier
-    username = None
 
     email = models.EmailField(unique=True, db_index=True)
     role = models.CharField(max_length=20, choices=UserRole.choices, db_index=True)

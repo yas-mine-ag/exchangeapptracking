@@ -33,25 +33,28 @@ class AuthService:
     # --- Registration ---
 
     @staticmethod
-    def register_user(email: str, password: str, role: UserRole) -> User:
+    def register_user(username:str, email: str, password: str, role: UserRole) -> User:
         if not isinstance(role, UserRole):
             raise ValidationError(f"Invalid role: {role!r}.")
 
         if User.objects.filter(email=email).exists():
             raise ValidationError("An account with this email already exists.")
 
-        user = User.objects.create_user(email=email, password=password, role=role)
+        user = User.objects.create_user(username=username, email=email, password=password, role=role)
         AuthService._dispatch_verification_email(user)
         return user
 
     # --- Authentication ---
 
     @staticmethod
-    def authenticate(email: str, password: str) -> dict:
+    def authenticate(login: str, password: str) -> dict:
         try:
-            user = User.objects.get(email=email)
+            user = User.objects.get(email=login)
         except User.DoesNotExist:
-            raise ValidationError("Invalid credentials.")
+            try:
+                user=User.objects.get(username = login)
+            except User.DoesNotExist:
+                raise ValidationError("Invalid credentials.")
 
         if user.isLocked:
             raise ValidationError("Account is locked. Contact an administrator.")

@@ -18,7 +18,7 @@ class TransitaireService:
             registrationNumber=data["registrationNumber"],
             contactPhone=data["contactPhone"],
             address=data["address"],
-            status=EntityStatus.ACTIVE,
+            status=EntityStatus.PENDING,
         )
 
     @staticmethod

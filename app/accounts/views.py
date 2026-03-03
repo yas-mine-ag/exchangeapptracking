@@ -45,7 +45,7 @@ def _err(exc: ValidationError) -> str:
 @router.post("/register", response={201: UserOut, 400: ErrorOut}, auth=None)
 def register(request: HttpRequest, payload: RegisterIn):
     try:
-        user = AuthService.register_user(payload.email, payload.password, payload.role)
+        user = AuthService.register_user(payload.username,payload.email, payload.password, payload.role)
         return 201, user
     except ValidationError as exc:
         return 400, ErrorOut(detail=_err(exc))
@@ -54,7 +54,7 @@ def register(request: HttpRequest, payload: RegisterIn):
 @router.post("/login", response={200: TokenPairOut, 401: ErrorOut}, auth=None)
 def login(request: HttpRequest, payload: LoginIn):
     try:
-        result = AuthService.authenticate(payload.email, payload.password)
+        result = AuthService.authenticate(payload.login, payload.password)
         return 200, TokenPairOut(access=result["access"], refresh=result["refresh"], user=result["user"])
     except ValidationError as exc:
         return 401, ErrorOut(detail=_err(exc))
