@@ -1,6 +1,4 @@
-from typing import Optional
-
-from core.enums import DriverStatus, TruckStatus
+from core.enums import TruckStatus
 
 from .models import Truck
 
@@ -8,152 +6,88 @@ from .models import Truck
 class FleetService:
     """
     Service métier pour la gestion de la flotte de camions.
-
-    Règles architecturales :
-    - Classe Python pure — pas de fonctions standalone.
-    - Import de drivers.Driver autorisé ici car fleet → drivers
-      est une dépendance explicite dans le graphe architectural.
-    - Aucun appel direct à audit/notifications → Django Signals uniquement.
+    Un Truck appartient à un seul Driver via ownerDriverId (FK).
     """
 
-    # Création
-    
     @staticmethod
-    def registerTruck(
-        requesting_driver,
-        *,
-        plateNumber: str,
-        containerTypeSupported: str,
-        capacity: float,
-    ) -> Truck:
+    def registerTruck(data, owner_driver=None):
         """
-        Enregistre un nouveau Truck et l'associe directement au Driver créateur.
-        Un ADMIN peut passer requesting_driver=None (géré en view).
+        Enregistre un nouveau Truck.
+        Un DRIVER devient automatiquement le owner.
+        Un ADMIN peut enregistrer un Truck sans owner (owner_driver=None).
         """
-        if Truck.objects.filter(plateNumber=plateNumber).exists():
-            raise ValueError(f"Un camion avec la plaque '{plateNumber}' existe déjà.")
+        if Truck.objects.filter(plateNumber=data["plateNumber"]).exists():
+            raise ValueError(f"Un camion avec la plaque '{data['plateNumber']}' existe déjà.")
 
-        truck = Truck.objects.create(
-            plateNumber=plateNumber,
-            containerTypeSupported=containerTypeSupported,
-            capacity=capacity,
+        return Truck.objects.create(
+            plateNumber=data["plateNumber"],
+            containerTypeSupported=data["containerTypeSupported"],
+            capacity=data["capacity"],
             status=TruckStatus.AVAILABLE,
+            ownerDriverId=owner_driver,
         )
 
-        if requesting_driver is not None:
-            truck.driver.add(requesting_driver)
-
-        return truck
-
-    # Mise à jour
-    
     @staticmethod
-    def updateTruck(
-        truck: Truck,
-        *,
-        containerTypeSupported: Optional[str] = None,
-        capacity: Optional[float] = None,
-    ) -> Truck:
-        """
-        Met à jour les champs modifiables d'un Truck.
-        plateNumber est immutable — identifiant physique légal.
-        """
-        update_fields: list[str] = []
+    def updateTruck(truck, data):
+        update_fields = []
 
-        if containerTypeSupported is not None:
-            truck.containerTypeSupported = containerTypeSupported
+        if "containerTypeSupported" in data:
+            truck.containerTypeSupported = data["containerTypeSupported"]
             update_fields.append("containerTypeSupported")
-        if capacity is not None:
-            truck.capacity = capacity
+        if "capacity" in data:
+            truck.capacity = data["capacity"]
             update_fields.append("capacity")
 
         if update_fields:
-            update_fields.append("updatedAt")
+            update_fields.append("updated_at")
             truck.save(update_fields=update_fields)
 
         return truck
 
     @staticmethod
-    def deleteTruck(truck: Truck) -> None:
-        """
-        Supprime un Truck uniquement s'il est AVAILABLE (non en mission).
-        Un Truck IN_REPAIR ou assigné à une TransportUnit active ne peut pas être supprimé.
-        """
+    def deleteTruck(truck):
+        """Supprime un Truck uniquement s'il est AVAILABLE et sans TransportUnit active."""
         if truck.status != TruckStatus.AVAILABLE:
             raise ValueError("Seul un camion AVAILABLE peut être supprimé.")
 
-        # Vérification qu'aucune TransportUnit active n'est liée à ce truck.
-        # Passe par la reverse relation 'transport_units' définie dans jobs.TransportUnit.
-        active_units = truck.transport_units.filter(
-            status__in=["ASSIGNED", "IN_PROGRESS"]
-        ).exists()
-        if active_units:
+        if truck.transport_units.filter(status__in=["ASSIGNED", "IN_PROGRESS"]).exists():
             raise ValueError("Ce camion est lié à une ou plusieurs TransportUnits actives.")
 
         truck.delete()
 
-
-  # Statut
-    
     @staticmethod
-    def setTruckStatus(truck: Truck, new_status: str) -> Truck:
+    def setTruckStatus(truck, new_status):
         """Change le statut du Truck (AVAILABLE ↔ IN_REPAIR). ADMIN seulement."""
         allowed = {TruckStatus.AVAILABLE, TruckStatus.IN_REPAIR}
         if new_status not in allowed:
             raise ValueError(f"Statut '{new_status}' invalide pour un Truck.")
 
         truck.status = new_status
-        truck.save(update_fields=["status", "updatedAt"])
+        truck.save(update_fields=["status", "updated_at"])
         return truck
 
     @staticmethod
-    def releaseTruck(truck: Truck) -> Truck:
-        """Remet un Truck à AVAILABLE après une mission. Appelé par jobs via signal."""
+    def releaseTruck(truck):
+        """Remet un Truck à AVAILABLE après une mission."""
         truck.status = TruckStatus.AVAILABLE
-        truck.save(update_fields=["status", "updatedAt"])
-        return truck
-  
-  
-  # Gestion des Drivers associés (M2M)
-    
-    @staticmethod
-    def assignDriverToTruck(truck: Truck, driver) -> Truck:
-        """
-        Ajoute un Driver à la liste M2M du Truck.
-        Vérifie que le Driver n'est pas SUSPENDED.
-        """
-        if driver.status == DriverStatus.SUSPENDED:
-            raise ValueError("Un chauffeur suspendu ne peut pas être associé à un camion.")
-
-        truck.driver.add(driver)
+        truck.save(update_fields=["status", "updated_at"])
         return truck
 
     @staticmethod
-    def removeDriverFromTruck(truck: Truck, driver) -> Truck:
-        """Retire un Driver de la liste M2M du Truck."""
-        if not truck.driver.filter(pk=driver.pk).exists():
-            raise ValueError("Ce chauffeur n'est pas associé à ce camion.")
-
-        truck.driver.remove(driver)
-        return truck
-
-      # Lecture
-    
-    @staticmethod
-    def getTruckById(truck_id) -> Truck:
+    def getTruckById(truck_id):
         return Truck.objects.get(pk=truck_id)
 
     @staticmethod
     def listMyTrucks(driver):
-        """Retourne tous les Trucks associés à un Driver via M2M."""
-        return driver.trucks.all()
+        """Retourne tous les Trucks dont ce Driver est owner."""
+        return Truck.objects.filter(ownerDriverId=driver)
 
     @staticmethod
     def listAvailableTrucks():
-        """Retourne tous les Trucks AVAILABLE. Utilisé par jobs lors de l'assignation."""
+        """Retourne tous les Trucks AVAILABLE."""
         return Truck.objects.filter(status=TruckStatus.AVAILABLE)
 
     @staticmethod
-    def isTruckOwnedByDriver(truck: Truck, driver) -> bool:
-        """Vérifie qu'un Driver est bien dans la M2M du Truck — ownership check."""
-        return truck.driver.filter(pk=driver.pk).exists()
+    def isTruckOwnedByDriver(truck, driver):
+        """Vérifie que le Driver est bien le owner du Truck."""
+        return truck.ownerDriverId_id == driver.pk

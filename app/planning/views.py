@@ -1,91 +1,105 @@
-from __future__ import annotations
-
-from uuid import UUID
+import uuid
+from typing import List
 
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest
+from django.shortcuts import get_object_or_404
 from ninja import Router
 
-from accounts.auth import JWTAuth
 from core.enums import UserRole
+from core.permissions import require_active_account, require_role
 
 from .models import Gate, TimeSlot
-from .schemas import AssignGateIn, ErrorOut, GateOut, MessageOut, ReserveTimeSlotIn, TimeSlotOut
+from .schemas import (
+    GateCreateSchema,
+    GateOutSchema,
+    TimeSlotCreateSchema,
+    TimeSlotOutSchema,
+    TimeSlotReleaseSchema,
+)
 from .services import PlanningService
 
-router = Router(tags=["Planning"], auth=JWTAuth())
+# Enregistré dans core/urls.py :
+#   from planning.views import planning_router
+#   api.add_router("/planning/", planning_router, auth=JWTAuth())
+planning_router = Router(tags=["Planning"])
 
 
-def _err(exc: ValidationError) -> str:
-    if hasattr(exc, "messages"):
-        return " ".join(exc.messages)
-    return str(exc)
+# ---------------------------------------------------------------------------
+# TimeSlots
+# ---------------------------------------------------------------------------
 
 
-# --- All authenticated users ---
-
-@router.get("/timeslots", response={200: list[TimeSlotOut]})
-def list_available_timeslots(request: HttpRequest):
-    return 200, PlanningService.list_available_timeslots()
-
-
-# --- TRANSITAIRE or ADMIN ---
-
-@router.post("/timeslots/{timeslot_id}/reserve", response={200: TimeSlotOut, 400: ErrorOut, 403: ErrorOut, 404: ErrorOut})
-def reserve_timeslot(request: HttpRequest, timeslot_id: UUID, payload: ReserveTimeSlotIn):
-    if request.user.role not in (UserRole.TRANSITAIRE, UserRole.ADMIN):
-        return 403, ErrorOut(detail="Only TRANSITAIRE or ADMIN can reserve timeslots.")
-
+@planning_router.post(
+    "/timeslots/",
+    response={201: TimeSlotOutSchema, 400: dict},
+    summary="Créer un créneau (ADMIN) — définit la capacité du port",
+)
+@require_active_account
+@require_role(UserRole.ADMIN)
+def create_timeslot(request, payload: TimeSlotCreateSchema):
+    """
+    L'ADMIN crée les créneaux selon la capacité du port.
+    Ex: créer 10 créneaux entre 8h et 10h = max 10 camions sur ce créneau.
+    Le planning les attribue automatiquement à la création des TransportUnits.
+    """
     try:
-        timeslot = TimeSlot.objects.get(pk=timeslot_id)
-    except TimeSlot.DoesNotExist:
-        return 404, ErrorOut(detail="Timeslot not found.")
-
-    try:
-        return 200, PlanningService.reserve_timeslot(timeslot, payload.transport_unit_id, request.user)
+        slot = PlanningService.createTimeSlot(payload.startTime, payload.endTime)
     except ValidationError as exc:
-        return 400, ErrorOut(detail=_err(exc))
+        return 400, {"detail": str(exc)}
+
+    return 201, slot
 
 
-@router.post("/timeslots/auto-schedule", response={200: TimeSlotOut, 400: ErrorOut, 403: ErrorOut})
-def auto_schedule_unit(request: HttpRequest, payload: ReserveTimeSlotIn):
-    if request.user.role not in (UserRole.TRANSITAIRE, UserRole.ADMIN):
-        return 403, ErrorOut(detail="Only TRANSITAIRE or ADMIN can auto-schedule.")
+@planning_router.get(
+    "/timeslots/",
+    response=List[TimeSlotOutSchema],
+    summary="Lister les créneaux disponibles",
+)
+@require_active_account
+def list_available_timeslots(request):
+    return list(PlanningService.listAvailableTimeSlots())
+
+
+@planning_router.post(
+    "/timeslots/release/",
+    response={200: TimeSlotOutSchema, 400: dict},
+    summary="Libérer un créneau (ADMIN) — en cas d'annulation manuelle",
+)
+@require_active_account
+@require_role(UserRole.ADMIN)
+def release_timeslot(request, payload: TimeSlotReleaseSchema):
+    time_slot = get_object_or_404(TimeSlot, pk=payload.timeSlotId)
 
     try:
-        return 200, PlanningService.auto_schedule_unit(payload.transport_unit_id, request.user)
+        time_slot = PlanningService.releaseTimeSlot(time_slot)
     except ValidationError as exc:
-        return 400, ErrorOut(detail=_err(exc))
+        return 400, {"detail": str(exc)}
+
+    return 200, time_slot
 
 
-# --- TRANSITAIRE, PORT_AGENT, or ADMIN ---
-
-@router.post("/timeslots/{timeslot_id}/release", response={200: TimeSlotOut, 403: ErrorOut, 404: ErrorOut})
-def release_timeslot(request: HttpRequest, timeslot_id: UUID):
-    if request.user.role not in (UserRole.TRANSITAIRE, UserRole.PORT_AGENT, UserRole.ADMIN):
-        return 403, ErrorOut(detail="Not authorized to release timeslots.")
-
-    try:
-        timeslot = TimeSlot.objects.get(pk=timeslot_id)
-    except TimeSlot.DoesNotExist:
-        return 404, ErrorOut(detail="Timeslot not found.")
-
-    return 200, PlanningService.release_timeslot(timeslot)
+# ---------------------------------------------------------------------------
+# Gates
+# ---------------------------------------------------------------------------
 
 
-# --- PORT_AGENT or ADMIN ---
+@planning_router.post(
+    "/gates/",
+    response={201: GateOutSchema},
+    summary="Créer un Gate (ADMIN)",
+)
+@require_active_account
+@require_role(UserRole.ADMIN)
+def create_gate(request, payload: GateCreateSchema):
+    gate = PlanningService.createGate(payload.gateNumber, payload.terminalId)
+    return 201, gate
 
-@router.post("/gates/{gate_id}/assign", response={200: GateOut, 400: ErrorOut, 403: ErrorOut, 404: ErrorOut})
-def assign_gate(request: HttpRequest, gate_id: UUID, payload: AssignGateIn):
-    if request.user.role not in (UserRole.PORT_AGENT, UserRole.ADMIN):
-        return 403, ErrorOut(detail="Only PORT_AGENT or ADMIN can assign gates.")
 
-    try:
-        gate = Gate.objects.get(pk=gate_id)
-    except Gate.DoesNotExist:
-        return 404, ErrorOut(detail="Gate not found.")
-
-    try:
-        return 200, PlanningService.assign_gate(gate, payload.transport_unit_id)
-    except ValidationError as exc:
-        return 400, ErrorOut(detail=_err(exc))
+@planning_router.get(
+    "/gates/",
+    response=List[GateOutSchema],
+    summary="Lister les Gates actifs",
+)
+@require_active_account
+def list_gates(request):
+    return list(PlanningService.listGates())

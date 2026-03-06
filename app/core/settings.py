@@ -43,6 +43,9 @@ INSTALLED_APPS = [
     'transitaire',
     'driver',
     'fleet',
+    'partners',
+    'planning',
+    'jobs',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

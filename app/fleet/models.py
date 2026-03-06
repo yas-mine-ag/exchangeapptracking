@@ -12,10 +12,12 @@ class Truck(BaseModel):
         choices=TruckStatus.choices,
         default=TruckStatus.AVAILABLE,
     )
-    driver = models.ManyToManyField(
-        'driver.Driver',
-        related_name='trucks',
-        blank=True,
+    ownerDriverId = models.ForeignKey(
+    'driver.Driver',
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name='owned_trucks',
     )
 
     class Meta:
