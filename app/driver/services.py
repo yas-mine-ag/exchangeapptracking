@@ -60,7 +60,7 @@ class DriverService:
             update_fields.append("phone")
 
         if update_fields:
-            update_fields.append("updatedAt")
+            update_fields.append("updated_at")
             driver.save(update_fields=update_fields)
 
         return driver
@@ -82,7 +82,7 @@ class DriverService:
             raise ValueError(f"Statut '{new_status}' non autorisé via cette action.")
 
         driver.status = new_status
-        driver.save(update_fields=["status", "updatedAt"])
+        driver.save(update_fields=["status", "updated_at"])
         return driver
 
     @staticmethod
@@ -92,7 +92,7 @@ class DriverService:
             raise ValueError("Ce chauffeur est déjà suspendu.")
 
         driver.status = DriverStatus.SUSPENDED
-        driver.save(update_fields=["status", "updatedAt"])
+        driver.save(update_fields=["status", "updated_at"])
         return driver
 
     @staticmethod
@@ -102,7 +102,7 @@ class DriverService:
             raise ValueError("Ce chauffeur n'est pas suspendu.")
 
         driver.status = DriverStatus.AVAILABLE
-        driver.save(update_fields=["status", "updatedAt"])
+        driver.save(update_fields=["status", "updated_at"])
         return driver
 
       # Lecture

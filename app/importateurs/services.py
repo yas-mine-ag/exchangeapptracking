@@ -54,7 +54,7 @@ class ImportateurService:
             update_fields.append("contactPhone")
 
         if update_fields:
-            update_fields.append("updatedAt")
+            update_fields.append("updated_at")
             importateur.save(update_fields=update_fields)
 
         return importateur
@@ -67,7 +67,7 @@ class ImportateurService:
             raise ValueError("Cet importateur est déjà suspendu.")
 
         importateur.status = EntityStatus.SUSPENDED
-        importateur.save(update_fields=["status", "updatedAt"])
+        importateur.save(update_fields=["status", "updated_at"])
         return importateur
 
     @staticmethod
@@ -79,7 +79,7 @@ class ImportateurService:
             raise ValueError("Cet importateur est déjà actif.")
 
         importateur.status = EntityStatus.ACTIVE
-        importateur.save(update_fields=["status", "updatedAt"])
+        importateur.save(update_fields=["status", "updated_at"])
         return importateur
 
     # ------------------------------------------------------------------

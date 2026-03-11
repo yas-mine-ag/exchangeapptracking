@@ -47,7 +47,7 @@ class PortAgentService:
             update_fields.append("contactPhone")
 
         if update_fields:
-            update_fields.append("updatedAt")
+            update_fields.append("updated_at")
             port_agent.save(update_fields=update_fields)
 
         return port_agent
@@ -60,7 +60,7 @@ class PortAgentService:
             raise ValueError("Cet agent portuaire est déjà suspendu.")
 
         port_agent.status = EntityStatus.SUSPENDED
-        port_agent.save(update_fields=["status", "updatedAt"])
+        port_agent.save(update_fields=["status", "updated_at"])
         return port_agent
 
     @staticmethod
@@ -70,7 +70,7 @@ class PortAgentService:
             raise ValueError("Cet agent portuaire est déjà actif.")
 
         port_agent.status = EntityStatus.ACTIVE
-        port_agent.save(update_fields=["status", "updatedAt"])
+        port_agent.save(update_fields=["status", "updated_at"])
         return port_agent
 
     
